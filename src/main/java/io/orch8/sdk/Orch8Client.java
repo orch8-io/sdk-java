@@ -15,6 +15,7 @@ import io.orch8.sdk.model.Query;
 import io.orch8.sdk.model.Sequence;
 import io.orch8.sdk.model.SignalResponse;
 import io.orch8.sdk.model.SignalType;
+import io.orch8.sdk.worker.WorkerTask;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -134,6 +135,22 @@ public final class Orch8Client implements AutoCloseable {
       out.add(Json.convert(item, type));
     }
     return out;
+  }
+
+  /** A diagnostic listing does not claim any of the tasks. */
+  public record WorkerTaskPage(List<WorkerTask> items, boolean hasMore) {}
+
+  public WorkerTaskPage listWorkerTasks(Query query) {
+    JsonNode body = transport.send("GET", "/workers/tasks", q(query), null);
+    boolean legacy = body != null && body.isArray();
+    if (!legacy && (body == null || !body.path("items").isArray() || !body.path("has_more").isBoolean())) {
+      throw new Orch8Exception("invalid worker task page");
+    }
+    List<WorkerTask> items = new ArrayList<>();
+    for (JsonNode item : legacy ? body : body.get("items")) {
+      items.add(Json.convert(item, WorkerTask.class));
+    }
+    return new WorkerTaskPage(items, !legacy && body.get("has_more").booleanValue());
   }
 
   /** {@code /sequences} operations. */

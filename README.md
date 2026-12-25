@@ -254,3 +254,9 @@ The `io.orch8` namespace must be verified in the Central Portal first.
 ## License
 
 MIT
+
+## Worker task listings
+
+Use `client.listWorkerTasks(Query.create().limit(50))` to inspect tasks without claiming them.
+On engine 0.8.1, advance `offset` by the number of returned tasks while
+`hasMore()` is true. Older engines return arrays without a continuation flag.

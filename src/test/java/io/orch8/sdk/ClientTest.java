@@ -73,6 +73,18 @@ class ClientTest {
   }
 
   @Test
+  void workerTaskPages() {
+    server.handle(r -> new Res(200, "{\"items\":[{\"id\":\"t1\"}],\"has_more\":true}"));
+    var page = client.listWorkerTasks(Query.create().limit(1));
+    assertTrue(page.hasMore());
+    assertEquals("t1", page.items().get(0).id());
+    assertEquals("/workers/tasks", server.requests().get(0).path());
+    assertEquals("limit=1", server.requests().get(0).rawQuery);
+    server.handle(r -> new Res(200, "[]"));
+    assertFalse(client.listWorkerTasks(null).hasMore());
+  }
+
+  @Test
   void listPassesQueryAndToleratesWrappers() {
     server.handle(r -> r.path().equals("/jobs") ? new Res(200, "{\"items\":[" + JOB + "]}") : new Res(200, "[]"));
     List<Job> jobs = client.jobs().list(Query.create().status("scheduled").limit(20));
